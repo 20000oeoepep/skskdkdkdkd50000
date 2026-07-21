@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تاكا شوب | Taka Shop 3D Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;600;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        :root {
+            --gold: #FFD700;
+            --black: #050505;
+            --dark-gray: #1a1a1a;
+            --text-light: #f0f0f0;
+            --red: #ff3333;
+            --blue: #0088ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--black);
+            color: var(--text-light);
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 20px;
+            border-bottom: 2px solid var(--gold);
+            background: radial-gradient(circle at center, #222 0%, #000 100%);
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .showcase-area {
+            background: var(--dark-gray);
+            border: 1px solid #333;
+            border-radius: 20px;
+            padding: 20px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        .controls-header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 500px;
+            background: radial-gradient(circle, #1a1a1a 0%, #000000 100%);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas { display: block; outline: none; }
+
+        /* تنسيق الأزرار */
+        .btn {
+            background: transparent;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            padding: 10px 20px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .btn-camera { background: rgba(255, 215, 0, 0.1); }
+        .btn-camera:hover { background: var(--gold); color: var(--black); }
+
+        .btn-record { border-color: var(--red); color: var(--red); background: rgba(255, 51, 51, 0.1); }
+        .btn-record:hover { background: var(--red); color: white; }
+        
+        /* زر ستيم الجديد */
+        .btn-steam { border-color: var(--blue); color: var(--blue); background: rgba(0, 136, 255, 0.1); }
+        .btn-steam:hover { background: var(--blue); color: white; box-shadow: 0 0 20px rgba(0, 136, 255, 0.6); }
+
+        .is-recording {
+            background: var(--red) !important; color: white !important;
+            animation: pulse 1.5s infinite; border-color: transparent;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 51, 51, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 51, 51, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 51, 51, 0); }
+        }
+
+        input[type="file"] { display: none; }
+
+        .upload-label {
+            background: #222; color: #fff; padding: 10px 20px; border-radius: 8px;
+            cursor: pointer; border: 1px dashed #555; transition: 0.3s;
+            display: flex; align-items: center; gap: 8px; font-size: 0.95rem;
+        }
+        .upload-label:hover { border-color: var(--gold); color: var(--gold); }
+
+        .status-msg {
+            position: absolute; bottom: 20px; right: 20px;
+            color: rgba(255,255,255,0.7); font-size: 0.9rem;
+            pointer-events: none; background: rgba(0,0,0,0.5);
+            padding: 5px 10px; border-radius: 5px;
+        }
+
+        @media (max-width: 768px) {
+            #canvas-container { height: 350px; }
+            .logo { font-size: 2rem; }
+            .controls-header { gap: 10px; }
+            .btn { padding: 8px 15px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">تاكا شوب</div>
+        <p style="color: #888;">استوديو العرض السينمائي ثلاثي الأبعاد</p>
+    </header>
+
+    <div class="container">
+        <div class="showcase-area">
+            <div class="controls-header">
+                <label for="imageUpload" class="upload-label">
+                    <span>🖼️</span> صورتك
+                </label>
+                <input type="file" id="imageUpload" accept="image/png, image/jpeg">
+
+                <label for="videoUpload" class="btn btn-steam">
+                    <span>🌌</span> ستيم (فيديو)
+                </label>
+                <input type="file" id="videoUpload" accept="video/mp4, video/webm">
+                
+                <button class="btn btn-camera" id="camBtn" onclick="triggerCinematicCamera()">
+                    📷 الكاميرا
+                </button>
+
+                <button class="btn btn-record" id="recordBtn">
+                    🔴 تسجيل
+                </button>
+            </div>
+
+            <div id="canvas-container">
+                <div class="status-msg" id="statusText">جاهز... ارفع صورتك أولاً</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- المتغيرات العامة ---
+        let scene, camera, renderer;
+        let imageMesh = null; 
+        let worldMesh = null; // شبكة الفيديو المحيطة
+        let isCinematicMode = false;
+        let cameraTime = 0; 
+        
+        let mediaRecorder;
+        let recordedChunks = [];
+        let isRecording = false;
+
+        init();
+        animate();
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // إنشاء المشهد
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.01); // تخفيف الضباب ليظهر الفيديو بوضوح
+
+            // الكاميرا
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            camera.position.set(0, 0, 10);
+
+            // الريندر
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            container.appendChild(renderer.domElement);
+
+            // إضاءة
+            const ambientLight = new THREE.AmbientLight(0xffffff, 1);
+            scene.add(ambientLight);
+
+            // الأحداث
+            window.addEventListener('resize', onWindowResize, false);
+            document.getElementById('imageUpload').addEventListener('change', handleImageUpload);
+            document.getElementById('videoUpload').addEventListener('change', handleVideoUpload); // حدث الفيديو
+            document.getElementById('recordBtn').addEventListener('click', toggleRecording);
+        }
+
+        // --- 1. معالجة رفع الصورة (الوسط) ---
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const loader = new THREE.TextureLoader();
+                loader.load(e.target.result, function(texture) {
+                    texture.encoding = THREE.sRGBEncoding;
+                    texture.minFilter = THREE.LinearFilter;
+                    
+                    if (imageMesh) {
+                        scene.remove(imageMesh);
+                        imageMesh.geometry.dispose();
+                        imageMesh.material.dispose();
+                    }
+
+                    const aspect = texture.image.width / texture.image.height;
+                    const geometry = new THREE.PlaneGeometry(5 * aspect, 5);
+                    const material = new THREE.MeshBasicMaterial({ 
+                        map: texture, 
+                        transparent: true,
+                        side: THREE.DoubleSide,
+                        depthWrite: false, // لضمان ظهورها فوق الخلفية
+                        depthTest: true
+                    });
+
+                    imageMesh = new THREE.Mesh(geometry, material);
+                    imageMesh.position.set(0, 0, 0); // في المركز
+                    imageMesh.renderOrder = 1; // لضمان رسمها أمام الفيديو
+                    scene.add(imageMesh);
+                    
+                    document.getElementById('statusText').innerText = "تمت إضافة الصورة! جرب زر ستيم الآن.";
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- 2. معالجة زر ستيم (فيديو الخلفية) ---
+        function handleVideoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const video = document.createElement('video');
+            video.src = URL.createObjectURL(file);
+            video.loop = true;
+            video.muted = true; // ضروري للتشغيل التلقائي
+            video.play();
+
+            // إنشاء Texture للفيديو
+            const videoTexture = new THREE.VideoTexture(video);
+            videoTexture.minFilter = THREE.LinearFilter;
+            videoTexture.magFilter = THREE.LinearFilter;
+            videoTexture.format = THREE.RGBAFormat;
+
+            // إزالة الفيديو القديم إذا وجد
+            if (worldMesh) {
+                scene.remove(worldMesh);
+                worldMesh.geometry.dispose();
+                worldMesh.material.dispose();
+            }
+
+            // إنشاء "العالم" (مكعب ضخم يحيط بالكاميرا والصورة)
+            // نستخدم BackSide ليظهر الفيديو من الداخل
+            const geometry = new THREE.BoxGeometry(60, 60, 60); 
+            const material = new THREE.MeshBasicMaterial({ 
+                map: videoTexture, 
+                side: THREE.BackSide, // الرسم على الجدران الداخلية
+                toneMapped: false
+            });
+
+            worldMesh = new THREE.Mesh(geometry, material);
+            worldMesh.position.set(0, 0, 0);
+            scene.add(worldMesh);
+
+            document.getElementById('statusText').innerText = "تم تفعيل وضع ستيم! العالم يحيط بك الآن.";
+        }
+
+        // --- التحكم بالكاميرا ---
+        function triggerCinematicCamera(forceState = null) {
+            if (!imageMesh) {
+                alert("الرجاء رفع صورتك أولاً!");
+                return;
+            }
+            if (forceState !== null) isCinematicMode = forceState;
+            else isCinematicMode = !isCinematicMode;
+            
+            const btn = document.getElementById('camBtn');
+            const status = document.getElementById('statusText');
+
+            if (isCinematicMode) {
+                btn.style.background = "var(--gold)";
+                btn.style.color = "#000";
+                btn.innerText = "⏹ إيقاف";
+                cameraTime = 0; 
+            } else {
+                btn.style.background = "rgba(255, 215, 0, 0.1)";
+                btn.style.color = "var(--gold)";
+                btn.innerText = "📷 الكاميرا";
+                status.innerText = "تم إيقاف الحركة.";
+            }
+        }
+
+        // --- التسجيل ---
+        function toggleRecording() {
+            if (!imageMesh) { alert("ارفع صورة أولاً!"); return; }
+            const btn = document.getElementById('recordBtn');
+            const status = document.getElementById('statusText');
+
+            if (!isRecording) {
+                startRecording();
+                btn.innerText = "⏹ حفظ";
+                btn.classList.add('is-recording');
+                status.innerText = "جاري التسجيل...";
+                status.style.color = "#ff3333";
+            } else {
+                stopRecording();
+                btn.innerText = "🔴 تسجيل";
+                btn.classList.remove('is-recording');
+                status.innerText = "تم الحفظ!";
+                status.style.color = "white";
+            }
+        }
+
+        function startRecording() {
+            recordedChunks = [];
+            if (!isCinematicMode) triggerCinematicCamera(true);
+            
+            const stream = renderer.domElement.captureStream(60);
+            // محاولة استخدام كوديك عالي الجودة
+            let options = { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 8000000 };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options = { mimeType: 'video/webm', videoBitsPerSecond: 8000000 };
+            }
+            
+            mediaRecorder = new MediaRecorder(stream, options);
+            mediaRecorder.ondataavailable = (e) => { if(e.data.size > 0) recordedChunks.push(e.data); };
+            mediaRecorder.onstop = saveVideo;
+            mediaRecorder.start();
+            isRecording = true;
+        }
+
+        function stopRecording() { mediaRecorder.stop(); isRecording = false; }
+
+        function saveVideo() {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none'; a.href = url; a.download = `TakaSteam_${Date.now()}.webm`;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { document.body.removeChild(a); window.URL.revokeObjectURL(url); }, 100);
+        }
+
+        // --- التحريك والريندر ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isCinematicMode && imageMesh) {
+                cameraTime += 0.008;
+                const radius = 9; 
+                // حركة دائرية حول الصورة
+                const x = Math.sin(cameraTime) * (radius * 0.9);
+                const z = Math.cos(cameraTime) * (radius * 0.6) + 5; 
+                const y = Math.sin(cameraTime * 0.5) * 2; 
+                
+                camera.position.set(x, y, z);
+                camera.lookAt(0, 0, 0);
+
+                // إذا كان هناك فيديو خلفية، نديره ببطء لإعطاء تأثير ديناميكي
+                if (worldMesh) {
+                    worldMesh.rotation.y += 0.002; 
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+    </script>
+</body>
+</html>
